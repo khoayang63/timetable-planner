@@ -1,0 +1,502 @@
+/* Paperclip-inspired Token Layer (Tailwind CSS v4 + OKLCH) for TKB Planner */
+@import "./motion-tokens.css";
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@font-face {
+  font-family: "InterVariable";
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "InterVariable";
+  src: url("/fonts/InterVariable-Italic.woff2") format("woff2");
+  font-display: swap;
+  font-style: italic;
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "Paper Mono";
+  src: url("/fonts/PaperMono-Variable.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 100 800;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "InterVariable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-status-idle: var(--status-idle);
+  --color-status-running: var(--status-running);
+  --color-status-paused: var(--status-paused);
+  --color-status-review: var(--status-review);
+  --color-status-done: var(--status-done);
+  --color-status-error: var(--status-error);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Multiplicative radius ladder driven by a single --radius knob */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Runtime-resolved mono font token */
+@theme {
+  --font-mono: "Paper Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+
+  /* Typography ladder tokens */
+  --text-nano: 0.625rem;
+  --text-micro: 0.6875rem;
+  --text-compact: 0.8125rem;
+  --tracking-label: 0.01em;
+  --tracking-eyebrow: 0.06em;
+
+  /* Semantic tier (OKLCH Light) */
+  --background: oklch(0.99 0 0);
+  --background-alt: oklch(0.975 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.965 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.91 0 0);
+  --input: oklch(0.9 0 0);
+  --ring: oklch(0.65 0 0);
+
+  /* Focus ring & scrollbar */
+  --focus-ring-stroke-width: 1px;
+  --focus-ring-halo-width: 3px;
+  --focus-ring-halo: color-mix(in srgb, var(--ring) 20%, transparent);
+  --focus-ring-shadow: 0 0 0 var(--focus-ring-halo-width) var(--focus-ring-halo);
+  --scrollbar-thumb: oklch(0.7 0 0);
+  --scrollbar-thumb-hover: oklch(0.6 0 0);
+  --scrollbar-size: 8px;
+  --scrollbar-radius: 999px;
+
+  /* Charts */
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+
+  /* Sidebar */
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.88 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+
+  /* Status tier (WCAG-tuned) */
+  --status-idle: oklch(0.72 0.015 230);
+  --status-running: oklch(0.54 0.21 262);
+  --status-paused: oklch(0.72 0.17 75);
+  --status-review: oklch(0.52 0.23 292);
+  --status-done: oklch(0.62 0.18 148);
+  --status-error: oklch(0.55 0.23 27);
+
+  /* Domain tier: TKB course palette (8 distinct OKLCH accents, none colliding with red error) */
+  --course-1: oklch(0.55 0.2 255);
+  --course-2: oklch(0.56 0.17 165);
+  --course-3: oklch(0.62 0.17 65);
+  --course-4: oklch(0.54 0.21 300);
+  --course-5: oklch(0.56 0.17 205);
+  --course-6: oklch(0.58 0.19 345);
+  --course-7: oklch(0.57 0.18 135);
+  --course-8: oklch(0.62 0.17 95);
+  --course-surface-mix: 11%;
+  --course-border-mix: 36%;
+  --timetable-grid-min-width: 46rem;
+  --timetable-period-col-width: 5.5rem;
+  --timetable-row-height: 2.35rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Semantic tier (OKLCH Dark) */
+  --background: oklch(0.175 0 0);
+  --background-alt: oklch(0.14 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.18 0 0);
+  --secondary: oklch(0.265 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.71 0 0);
+  --accent: oklch(0.275 0 0);
+  --accent-foreground: oklch(0.96 0 0);
+  --destructive: oklch(0.65 0.22 25);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.58 0 0);
+
+  --scrollbar-thumb: oklch(0.4 0 0);
+  --scrollbar-thumb-hover: oklch(0.5 0 0);
+
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.96 0 0);
+  --sidebar-primary: oklch(0.58 0.21 264);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.32 0 0);
+  --sidebar-accent-foreground: oklch(0.96 0 0);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.58 0 0);
+
+  /* Dark-mode status hues */
+  --status-idle: oklch(0.67 0.02 80);
+  --status-running: oklch(0.68 0.18 258);
+  --status-paused: oklch(0.78 0.16 80);
+  --status-review: oklch(0.7 0.18 292);
+  --status-done: oklch(0.72 0.17 150);
+  --status-error: oklch(0.68 0.2 26);
+
+  /* Domain tier: TKB course palette (dark-mode tuned, distinct from red error) */
+  --course-1: oklch(0.72 0.17 255);
+  --course-2: oklch(0.73 0.16 165);
+  --course-3: oklch(0.77 0.16 65);
+  --course-4: oklch(0.72 0.18 300);
+  --course-5: oklch(0.74 0.16 205);
+  --course-6: oklch(0.73 0.17 345);
+  --course-7: oklch(0.75 0.17 135);
+  --course-8: oklch(0.79 0.16 95);
+  --course-surface-mix: 18%;
+  --course-border-mix: 45%;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Typography utilities from design-kit ladder */
+.text-nano {
+  font-size: var(--text-nano);
+  line-height: 1.3;
+}
+.text-micro {
+  font-size: var(--text-micro);
+  line-height: 1.35;
+}
+.text-compact {
+  font-size: var(--text-compact);
+  line-height: 1.4;
+}
+.tracking-eyebrow {
+  letter-spacing: var(--tracking-eyebrow);
+}
+
+/* Semantic Status Badges */
+.status-badge-success {
+  background-color: color-mix(in oklch, var(--status-done) 14%, var(--card));
+  border-color: color-mix(in oklch, var(--status-done) 40%, transparent);
+  color: var(--status-done);
+}
+.status-badge-warning {
+  background-color: color-mix(in oklch, var(--status-paused) 16%, var(--card));
+  border-color: color-mix(in oklch, var(--status-paused) 42%, transparent);
+  color: var(--status-paused);
+}
+.status-badge-error {
+  background-color: color-mix(in oklch, var(--status-error) 14%, var(--card));
+  border-color: color-mix(in oklch, var(--status-error) 44%, transparent);
+  color: var(--status-error);
+}
+.status-badge-info {
+  background-color: color-mix(in oklch, var(--status-running) 14%, var(--card));
+  border-color: color-mix(in oklch, var(--status-running) 40%, transparent);
+  color: var(--status-running);
+}
+
+/* Course Card Tones (0..7) */
+.course-tone-0 {
+  --tone: var(--course-1);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+.course-tone-1 {
+  --tone: var(--course-2);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+.course-tone-2 {
+  --tone: var(--course-3);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+.course-tone-3 {
+  --tone: var(--course-4);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+.course-tone-4 {
+  --tone: var(--course-5);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+.course-tone-5 {
+  --tone: var(--course-6);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+.course-tone-6 {
+  --tone: var(--course-7);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+.course-tone-7 {
+  --tone: var(--course-8);
+  background-color: color-mix(in oklch, var(--tone) var(--course-surface-mix), var(--card));
+  border-color: color-mix(in oklch, var(--tone) var(--course-border-mix), transparent);
+  color: var(--foreground);
+}
+
+.course-tone-accent {
+  color: var(--tone);
+}
+
+.course-conflict {
+  background-color: color-mix(in oklch, var(--status-error) 16%, var(--card));
+  border-color: var(--status-error);
+  color: var(--foreground);
+}
+
+.course-preview {
+  border-style: dashed;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--status-running) 55%, transparent);
+}
+
+.conflict-row {
+  background-color: color-mix(in oklch, var(--status-error) 10%, var(--card));
+}
+
+.warning-row {
+  background-color: color-mix(in oklch, var(--status-paused) 8%, var(--card));
+}
+
+.conflict-banner-surface {
+  background-color: color-mix(in oklch, var(--status-error) 9%, var(--card));
+  border-color: color-mix(in oklch, var(--status-error) 45%, transparent);
+}
+
+.preview-banner-surface {
+  background-color: color-mix(in oklch, var(--status-running) 10%, var(--card));
+  border-color: color-mix(in oklch, var(--status-running) 40%, transparent);
+}
+
+/* Timetable Layout Helpers (keeps arbitrary brackets out of TSX) */
+.timetable-grid-table {
+  min-width: var(--timetable-grid-min-width);
+  table-layout: fixed;
+}
+.timetable-period-col {
+  width: var(--timetable-period-col-width);
+}
+.timetable-slot-cell {
+  min-height: var(--timetable-row-height);
+}
+.modal-backdrop-surface {
+  background-color: color-mix(in oklch, var(--foreground) 45%, transparent);
+}
+.modal-panel-width {
+  max-width: 42rem;
+}
+.table-scroll-area {
+  max-height: 36rem;
+}
+.combo-list-scroll-area {
+  max-height: 22rem;
+}
+
+/* Semester Matrix (PTIT full-semester weeks x days x periods view) */
+.matrix-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.matrix-period-col {
+  width: 2.4rem;
+  min-width: 2.4rem;
+}
+.matrix-cell {
+  width: 1.05rem;
+  min-width: 1.05rem;
+  height: 1.15rem;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  font-size: var(--text-nano);
+  line-height: 1;
+}
+.matrix-week-divider {
+  border-right: 2px solid color-mix(in oklch, var(--foreground) 22%, var(--border));
+}
+.matrix-session-divider {
+  border-top: 2px solid color-mix(in oklch, var(--status-running) 55%, var(--border));
+}
+.matrix-header-month {
+  background-color: color-mix(in oklch, var(--primary) 12%, var(--muted));
+  color: var(--foreground);
+}
+.matrix-header-days {
+  background-color: color-mix(in oklch, var(--status-error) 72%, var(--card));
+  color: var(--destructive-foreground);
+}
+.matrix-cell-ok {
+  background-color: color-mix(in oklch, var(--status-done) 76%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-practical {
+  background-color: color-mix(in oklch, var(--status-running) 72%, var(--card));
+  color: var(--destructive-foreground);
+}
+.matrix-cell-conflict {
+  background-color: var(--status-error);
+  color: var(--destructive-foreground);
+}
+.matrix-cell-tone-0 {
+  background-color: color-mix(in oklch, var(--course-1) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-tone-1 {
+  background-color: color-mix(in oklch, var(--course-2) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-tone-2 {
+  background-color: color-mix(in oklch, var(--course-3) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-tone-3 {
+  background-color: color-mix(in oklch, var(--course-4) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-tone-4 {
+  background-color: color-mix(in oklch, var(--course-5) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-tone-5 {
+  background-color: color-mix(in oklch, var(--course-6) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-tone-6 {
+  background-color: color-mix(in oklch, var(--course-7) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-tone-7 {
+  background-color: color-mix(in oklch, var(--course-8) 82%, var(--card));
+  color: var(--background);
+}
+.matrix-cell-dimmed {
+  opacity: 0.22;
+}
+.course-dot-0 { background-color: var(--course-1); }
+.course-dot-1 { background-color: var(--course-2); }
+.course-dot-2 { background-color: var(--course-3); }
+.course-dot-3 { background-color: var(--course-4); }
+.course-dot-4 { background-color: var(--course-5); }
+.course-dot-5 { background-color: var(--course-6); }
+.course-dot-6 { background-color: var(--course-7); }
+.course-dot-7 { background-color: var(--course-8); }
+.matrix-cell-selected {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+.matrix-inspector-bar {
+  min-height: 2.75rem;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── ALLOWLIST (used by scripts/check-token-gates.mjs) ────────────────────
+ * Keep empty — all UI components must consume tokens from this file.
+ */

@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build outputs & TypeScript incremental cache
+dist/
+*.tsbuildinfo
+
+# Local environment & editor files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Local reference kit (active tokens, fonts, DESIGN.md & gate script are already integrated)
+design-kit/
