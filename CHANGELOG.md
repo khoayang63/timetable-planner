@@ -4,7 +4,8 @@ Mọi thay đổi đáng chú ý (thêm mới, chỉnh sửa, sửa lỗi, xóa 
 
 ## [Unreleased]
 
-- *(Chưa có thay đổi chưa phát hành)*
+### Changed (Thay đổi)
+- **Tối ưu UX duyệt kết quả Auto Scheduler song song với bảng lịch:** Khi bấm **Tìm tổ hợp lịch**, khung **Kết quả tổ hợp** thay thế trực tiếp vị trí của khung bộ lọc bên trái để nằm ngang hàng ngay cạnh thời khóa biểu (so sánh trực tiếp giữa các phương án không cần cuộn lên xuống), kèm thanh tóm tắt bộ lọc đang áp dụng và nút **Quay lại bộ lọc** giữ nguyên mọi lựa chọn trước đó.
 
 ---
 

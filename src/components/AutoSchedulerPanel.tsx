@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -89,7 +90,6 @@ function loadSavedAutoConfig(
         ? Array.from(new Set(parsed.allowedDays)).sort((a, b) => a - b)
         : defaults.allowedDays;
 
-    // If dataset changed (different subjects), preserve day preferences but reset subject/lecturer picks
     if (parsed.datasetSignature !== datasetSignature) {
       return {
         selectedSubjects: [...allSubjectCodes],
@@ -189,10 +189,10 @@ export function AutoSchedulerPanel({
   const [allowedDays, setAllowedDays] = useState<number[]>(initialConfig.allowedDays);
   const [result, setResult] = useState<AutoScheduleResult | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [panelView, setPanelView] = useState<"config" | "results">("config");
 
   const prevSignatureRef = useRef<string>(datasetSignature);
 
-  // Only reset subject/lecturer state when user imports a DIFFERENT dataset while panel is open
   useEffect(() => {
     if (prevSignatureRef.current === datasetSignature) return;
     prevSignatureRef.current = datasetSignature;
@@ -204,9 +204,9 @@ export function AutoSchedulerPanel({
     setAllowedDays(restored.allowedDays);
     setResult(null);
     setActiveIndex(0);
+    setPanelView("config");
   }, [datasetSignature, allSubjectCodes, groups]);
 
-  // Persist user filter selections automatically whenever they change
   useEffect(() => {
     if (!datasetSignature) return;
     const payload: PersistedAutoConfig = {
@@ -258,6 +258,25 @@ export function AutoSchedulerPanel({
     lecturersBySubject,
   ]);
 
+  const activeFilterSummary = useMemo(() => {
+    const dayCapLabel =
+      targetDayCount === null
+        ? "Không giới hạn ngày"
+        : dayCountMode === "exact"
+          ? `Đúng ${targetDayCount} ngày`
+          : `Tối đa ${targetDayCount} ngày`;
+    const daysLabel = allowedDays.map((d) => formatDayLabel(d, true)).join(", ");
+    const filteredLecturerSubjects = selectedSubjects.filter(
+      (code) => (lecturersBySubject[code]?.length ?? 0) > 0,
+    );
+    return {
+      dayCapLabel,
+      daysLabel,
+      subjectCount: selectedSubjects.length,
+      filteredLecturerCount: filteredLecturerSubjects.length,
+    };
+  }, [targetDayCount, dayCountMode, allowedDays, selectedSubjects, lecturersBySubject]);
+
   const handleResetFilters = () => {
     setTargetDayCount(DEFAULT_AUTO_SCHEDULER.targetDayCount);
     setDayCountMode(DEFAULT_AUTO_SCHEDULER.dayCountMode);
@@ -266,6 +285,7 @@ export function AutoSchedulerPanel({
     setLecturersBySubject({});
     setResult(null);
     setActiveIndex(0);
+    setPanelView("config");
     onPreviewCombination(null, 0);
   };
 
@@ -307,11 +327,13 @@ export function AutoSchedulerPanel({
     });
     setResult(res);
     setActiveIndex(0);
+    setPanelView("results");
     if (res.combinations.length > 0) {
       onPreviewCombination(res.combinations[0], 0);
     } else {
       onPreviewCombination(null, 0);
     }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleSelectCombination = (idx: number) => {
@@ -320,220 +342,21 @@ export function AutoSchedulerPanel({
     onPreviewCombination(result.combinations[idx], idx);
   };
 
-  return (
-    <div className="flex flex-col gap-4">
+  // Step 2: Results view replaces the filter card so it sits directly side-by-side with the Timetable
+  if (panelView === "results" && result) {
+    return (
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
-          <div className="flex flex-col gap-1">
+        <CardHeader className="gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Wand2 className="h-4 w-4 text-muted-foreground" />
-              <CardTitle>Cấu hình Auto Scheduler</CardTitle>
-            </div>
-            <CardDescription>
-              Lựa chọn của bạn được tự động lưu lại. Nhấn Đặt lại để về mặc định.
-            </CardDescription>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isAtDefault && result === null}
-            onClick={handleResetFilters}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Đặt lại mặc định
-          </Button>
-        </CardHeader>
-
-        <CardContent className="flex flex-col gap-4">
-          {/* Day count selector */}
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
-                1. Số ngày học / tuần (tiết chính)
-              </span>
-              {targetDayCount !== null ? (
-                <div className="inline-flex rounded-md border border-border bg-muted p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setDayCountMode("max")}
-                    className={cn(
-                      "rounded-sm px-2 py-0.5 text-nano font-medium cursor-pointer",
-                      dayCountMode === "max"
-                        ? "bg-card text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    Tối đa {targetDayCount} ngày
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDayCountMode("exact")}
-                    className={cn(
-                      "rounded-sm px-2 py-0.5 text-nano font-medium cursor-pointer",
-                      dayCountMode === "exact"
-                        ? "bg-card text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    Đúng {targetDayCount} ngày
-                  </button>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {DAY_COUNT_OPTIONS.map((count) => (
-                <Button
-                  key={count}
-                  size="sm"
-                  variant={targetDayCount === count ? "primary" : "outline"}
-                  onClick={() => setTargetDayCount(count)}
-                >
-                  <span className="font-mono">{count}</span> ngày
-                </Button>
-              ))}
               <Button
+                variant="outline"
                 size="sm"
-                variant={targetDayCount === null ? "primary" : "outline"}
-                onClick={() => setTargetDayCount(null)}
+                onClick={() => setPanelView("config")}
               >
-                Không giới hạn
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Quay lại bộ lọc
               </Button>
-            </div>
-          </div>
-
-          {/* Allowed days */}
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
-                2. Thứ mong muốn đăng ký
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setAllowedDays([2, 3, 4, 5, 6])}
-                >
-                  T2–T6
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setAllowedDays(dayOptions.map((d) => d.value))}
-                >
-                  Cả tuần
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {dayOptions.map((day) => {
-                const active = allowedDays.includes(day.value);
-                return (
-                  <Button
-                    key={day.value}
-                    size="sm"
-                    variant={active ? "primary" : "outline"}
-                    onClick={() => toggleAllowedDay(day.value)}
-                  >
-                    {day.label}
-                  </Button>
-                );
-              })}
-            </div>
-
-            <p className="text-nano text-muted-foreground">
-              Lưu ý: Bộ lọc số ngày và Thứ chỉ áp dụng cho <strong>tiết chính</strong> (bỏ qua tiết thực hành khi đếm ngày/lọc thứ). Trùng tiết thực hành vẫn bị loại.
-            </p>
-          </div>
-
-          {/* Subject + Multi-select lecturer chips */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
-                3. Môn học &amp; Giảng viên mong muốn
-              </span>
-              <span className="text-nano font-mono text-muted-foreground">
-                {selectedSubjects.length}/{subjects.length} môn
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              {subjects.map((sub) => {
-                const isIncluded = selectedSubjects.includes(sub.code);
-                const lecturerOptions = getSubjectLecturers(groups, sub.code);
-                const chosenLecturers = lecturersBySubject[sub.code] ?? [];
-                const isAllLecturers = chosenLecturers.length === 0;
-
-                return (
-                  <div
-                    key={sub.code}
-                    className={cn(
-                      "flex flex-col gap-2 rounded-md border border-border p-2.5 transition-colors",
-                      isIncluded ? "bg-card" : "bg-muted/40 opacity-60",
-                    )}
-                  >
-                    <label className="flex cursor-pointer items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={isIncluded}
-                          onChange={() => toggleSubject(sub.code)}
-                          className="h-4 w-4 cursor-pointer accent-primary"
-                        />
-                        <span className="font-mono text-compact font-semibold text-foreground">
-                          {sub.code}
-                        </span>
-                        <span className="text-compact font-medium text-foreground">
-                          {sub.name}
-                        </span>
-                      </div>
-                      <Badge variant="mono">{sub.credits} TC</Badge>
-                    </label>
-
-                    {isIncluded ? (
-                      <div className="flex flex-wrap items-center gap-1.5 pl-6">
-                        <Button
-                          size="sm"
-                          variant={isAllLecturers ? "secondary" : "outline"}
-                          onClick={() => clearLecturersForSubject(sub.code)}
-                        >
-                          Tất cả GV
-                        </Button>
-                        {lecturerOptions.map((lec) => {
-                          const selected = chosenLecturers.includes(lec.key);
-                          return (
-                            <Button
-                              key={lec.key}
-                              size="sm"
-                              variant={selected ? "primary" : "outline"}
-                              onClick={() => toggleLecturer(sub.code, lec.key)}
-                            >
-                              <span>{lec.label}</span>
-                              <span className="font-mono opacity-75">({lec.groupCount})</span>
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <Button variant="primary" size="lg" onClick={handleGenerate}>
-            <Sparkles className="h-4 w-4" />
-            Tìm tổ hợp lịch
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Results section */}
-      {result ? (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
               <CardTitle>Kết quả tổ hợp</CardTitle>
               <Badge variant={result.combinations.length > 0 ? "success" : "warning"}>
                 <span className="font-mono">
@@ -569,94 +392,345 @@ export function AutoSchedulerPanel({
                 </Button>
               </div>
             ) : null}
-          </CardHeader>
+          </div>
 
-          <CardContent className="flex flex-col gap-2">
-            {result.combinations.length === 0 ? (
-              <EmptyState
-                icon={<Wand2 className="h-6 w-6" />}
-                title="Không tìm thấy tổ hợp thỏa mãn"
-                description={
-                  <ul className="flex flex-col gap-1 text-left">
-                    {result.diagnostics.map((d, idx) => (
-                      <li key={idx}>• {d}</li>
-                    ))}
-                  </ul>
-                }
-              />
+          <div className="flex flex-wrap items-center gap-1.5 text-nano text-muted-foreground">
+            <Badge variant="outline">{activeFilterSummary.dayCapLabel}</Badge>
+            <Badge variant="mono">{activeFilterSummary.daysLabel || "Chưa chọn thứ"}</Badge>
+            <Badge variant="mono">{activeFilterSummary.subjectCount} môn</Badge>
+            {activeFilterSummary.filteredLecturerCount > 0 ? (
+              <Badge variant="info">
+                Lọc GV: <span className="font-mono">{activeFilterSummary.filteredLecturerCount}</span> môn
+              </Badge>
             ) : (
-              <div className="combo-list-scroll-area flex flex-col gap-2 overflow-y-auto pr-1">
-                {result.combinations.map((combo, idx) => {
-                  const isPreviewing = activePreviewId === combo.id;
-                  return (
-                    <div
-                      key={combo.id}
-                      onClick={() => handleSelectCombination(idx)}
-                      className={cn(
-                        "flex cursor-pointer flex-col gap-2 rounded-md border p-3 transition-colors hover:bg-accent/50",
-                        isPreviewing
-                          ? "preview-banner-surface"
-                          : "border-border bg-card",
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-compact font-semibold text-foreground">
-                            Phương án #{idx + 1}
-                          </span>
-                          <Badge variant="info">
-                            <span className="font-mono">{combo.mainDays.length}</span> ngày:{" "}
-                            <span className="font-mono">
-                              {combo.mainDays.map((d) => formatDayLabel(d, true)).join(", ")}
-                            </span>
-                          </Badge>
-                          {combo.eveningSlotCount > 0 ? (
-                            <Badge variant="warning">
-                              <span className="font-mono">{combo.eveningSlotCount}</span> buổi tối
-                            </Badge>
-                          ) : (
-                            <Badge variant="success">Không học tối</Badge>
-                          )}
-                          {combo.gapCount > 0 ? (
-                            <Badge variant="outline">
-                              Trống <span className="font-mono">{combo.gapCount}</span> tiết
-                            </Badge>
-                          ) : null}
-                        </div>
-
-                        <Button
-                          size="sm"
-                          variant={isPreviewing ? "primary" : "secondary"}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onApplyCombination(combo);
-                          }}
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          Áp dụng
-                        </Button>
-                      </div>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        {combo.groups.map((g) => (
-                          <span
-                            key={g.id}
-                            className="rounded-sm border border-border bg-muted/60 px-2 py-0.5 text-nano font-mono text-foreground"
-                          >
-                            {g.ma_mh} N{g.nhom}
-                            {g.to !== "-" ? `·T${g.to}` : ""} (
-                            {g.lecturers.map(formatLecturerName).join(", ")})
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <Badge variant="outline">Tất cả GV</Badge>
             )}
-          </CardContent>
-        </Card>
-      ) : null}
-    </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-2">
+          {result.combinations.length === 0 ? (
+            <EmptyState
+              icon={<Wand2 className="h-6 w-6" />}
+              title="Không tìm thấy tổ hợp thỏa mãn"
+              description={
+                <ul className="flex flex-col gap-1 text-left">
+                  {result.diagnostics.map((d, idx) => (
+                    <li key={idx}>• {d}</li>
+                  ))}
+                </ul>
+              }
+              action={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setPanelView("config")}
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Chỉnh lại bộ lọc
+                </Button>
+              }
+            />
+          ) : (
+            <div className="combo-list-scroll-area flex flex-col gap-2 overflow-y-auto pr-1">
+              {result.combinations.map((combo, idx) => {
+                const isPreviewing = activePreviewId === combo.id;
+                return (
+                  <div
+                    key={combo.id}
+                    onClick={() => handleSelectCombination(idx)}
+                    className={cn(
+                      "flex cursor-pointer flex-col gap-2 rounded-md border p-3 transition-colors hover:bg-accent/50",
+                      isPreviewing
+                        ? "preview-banner-surface"
+                        : "border-border bg-card",
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-compact font-semibold text-foreground">
+                          Phương án #{idx + 1}
+                        </span>
+                        <Badge variant="info">
+                          <span className="font-mono">{combo.mainDays.length}</span> ngày:{" "}
+                          <span className="font-mono">
+                            {combo.mainDays.map((d) => formatDayLabel(d, true)).join(", ")}
+                          </span>
+                        </Badge>
+                        {combo.eveningSlotCount > 0 ? (
+                          <Badge variant="warning">
+                            <span className="font-mono">{combo.eveningSlotCount}</span> buổi tối
+                          </Badge>
+                        ) : (
+                          <Badge variant="success">Không học tối</Badge>
+                        )}
+                        {combo.gapCount > 0 ? (
+                          <Badge variant="outline">
+                            Trống <span className="font-mono">{combo.gapCount}</span> tiết
+                          </Badge>
+                        ) : null}
+                      </div>
+
+                      <Button
+                        size="sm"
+                        variant={isPreviewing ? "primary" : "secondary"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onApplyCombination(combo);
+                        }}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Áp dụng
+                      </Button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {combo.groups.map((g) => (
+                        <span
+                          key={g.id}
+                          className="rounded-sm border border-border bg-muted/60 px-2 py-0.5 text-nano font-mono text-foreground"
+                        >
+                          {g.ma_mh} N{g.nhom}
+                          {g.to !== "-" ? `·T${g.to}` : ""} (
+                          {g.lecturers.map(formatLecturerName).join(", ")})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Step 1: Filter configuration view
+  return (
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <Wand2 className="h-4 w-4 text-muted-foreground" />
+            <CardTitle>Cấu hình Auto Scheduler</CardTitle>
+          </div>
+          <CardDescription>
+            Lựa chọn của bạn được tự động lưu lại. Nhấn Đặt lại để về mặc định.
+          </CardDescription>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isAtDefault && result === null}
+          onClick={handleResetFilters}
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Đặt lại mặc định
+        </Button>
+      </CardHeader>
+
+      <CardContent className="flex flex-col gap-4">
+        {/* Day count selector */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
+              1. Số ngày học / tuần (tiết chính)
+            </span>
+            {targetDayCount !== null ? (
+              <div className="inline-flex rounded-md border border-border bg-muted p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setDayCountMode("max")}
+                  className={cn(
+                    "rounded-sm px-2 py-0.5 text-nano font-medium cursor-pointer",
+                    dayCountMode === "max"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Tối đa {targetDayCount} ngày
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDayCountMode("exact")}
+                  className={cn(
+                    "rounded-sm px-2 py-0.5 text-nano font-medium cursor-pointer",
+                    dayCountMode === "exact"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Đúng {targetDayCount} ngày
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {DAY_COUNT_OPTIONS.map((count) => (
+              <Button
+                key={count}
+                size="sm"
+                variant={targetDayCount === count ? "primary" : "outline"}
+                onClick={() => setTargetDayCount(count)}
+              >
+                <span className="font-mono">{count}</span> ngày
+              </Button>
+            ))}
+            <Button
+              size="sm"
+              variant={targetDayCount === null ? "primary" : "outline"}
+              onClick={() => setTargetDayCount(null)}
+            >
+              Không giới hạn
+            </Button>
+          </div>
+        </div>
+
+        {/* Allowed days */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
+              2. Thứ mong muốn đăng ký
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setAllowedDays([2, 3, 4, 5, 6])}
+              >
+                T2–T6
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setAllowedDays(dayOptions.map((d) => d.value))}
+              >
+                Cả tuần
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {dayOptions.map((day) => {
+              const active = allowedDays.includes(day.value);
+              return (
+                <Button
+                  key={day.value}
+                  size="sm"
+                  variant={active ? "primary" : "outline"}
+                  onClick={() => toggleAllowedDay(day.value)}
+                >
+                  {day.label}
+                </Button>
+              );
+            })}
+          </div>
+
+          <p className="text-nano text-muted-foreground">
+            Lưu ý: Bộ lọc số ngày và Thứ chỉ áp dụng cho <strong>tiết chính</strong> (bỏ qua tiết thực hành khi đếm ngày/lọc thứ). Trùng tiết thực hành vẫn bị loại.
+          </p>
+        </div>
+
+        {/* Subject + Multi-select lecturer chips */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
+              3. Môn học &amp; Giảng viên mong muốn
+            </span>
+            <span className="text-nano font-mono text-muted-foreground">
+              {selectedSubjects.length}/{subjects.length} môn
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {subjects.map((sub) => {
+              const isIncluded = selectedSubjects.includes(sub.code);
+              const lecturerOptions = getSubjectLecturers(groups, sub.code);
+              const chosenLecturers = lecturersBySubject[sub.code] ?? [];
+              const isAllLecturers = chosenLecturers.length === 0;
+
+              return (
+                <div
+                  key={sub.code}
+                  className={cn(
+                    "flex flex-col gap-2 rounded-md border border-border p-2.5 transition-colors",
+                    isIncluded ? "bg-card" : "bg-muted/40 opacity-60",
+                  )}
+                >
+                  <label className="flex cursor-pointer items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={isIncluded}
+                        onChange={() => toggleSubject(sub.code)}
+                        className="h-4 w-4 cursor-pointer accent-primary"
+                      />
+                      <span className="font-mono text-compact font-semibold text-foreground">
+                        {sub.code}
+                      </span>
+                      <span className="text-compact font-medium text-foreground">
+                        {sub.name}
+                      </span>
+                    </div>
+                    <Badge variant="mono">{sub.credits} TC</Badge>
+                  </label>
+
+                  {isIncluded ? (
+                    <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                      <Button
+                        size="sm"
+                        variant={isAllLecturers ? "secondary" : "outline"}
+                        onClick={() => clearLecturersForSubject(sub.code)}
+                      >
+                        Tất cả GV
+                      </Button>
+                      {lecturerOptions.map((lec) => {
+                        const selected = chosenLecturers.includes(lec.key);
+                        return (
+                          <Button
+                            key={lec.key}
+                            size="sm"
+                            variant={selected ? "primary" : "outline"}
+                            onClick={() => toggleLecturer(sub.code, lec.key)}
+                          >
+                            <span>{lec.label}</span>
+                            <span className="font-mono opacity-75">({lec.groupCount})</span>
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {result ? (
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => setPanelView("results")}
+            >
+              Xem kết quả gần nhất (<span className="font-mono">{result.combinations.length}</span>)
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button
+            variant="primary"
+            size="lg"
+            className={cn(!result && "w-full")}
+            onClick={handleGenerate}
+          >
+            <Sparkles className="h-4 w-4" />
+            Tìm tổ hợp lịch
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
